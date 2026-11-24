@@ -1,5 +1,6 @@
 import sys
 from scanner import Scanner
+
 from error_manager import ErrorManager
 
 # Entry Point --> Main class and function
@@ -24,12 +25,12 @@ class rjLox:
         for token in Scanner(source).scan_tokens():
           print(token)
 
-    def run_file(self, path):
+    def run_file(self, path): # should be ran if len of arg is 2
         with open(path, encoding="utf-8") as source_file:
            self.run(source_file.read())
         return 65 if ErrorManager.had_error else 0
 
-    def run_prompt(self):
+    def run_prompt(self): #repl mode for when length of argument is 1
       while True:
         try:
           source = input("> ") # this is displayed in cmd line terminal as prompt for user
@@ -41,8 +42,15 @@ class rjLox:
 
 
 def main():
-   if len(sys.argv) > 2:
-      print("Usage: python test/lab1/jLox.py")
+  lox = rjLox()
+  if len(sys.argv) > 2:
+    print("Usage: python test/lab1/jLox.py")
+    sys.exit(64)
+  elif len(sys.argv) == 2:
+     lox.run_file(sys.argv[1]) # When executing script file
+  else:
+    lox.run_prompt()
+
   
 if __name__ == "__main__":
     sys.exit(main())

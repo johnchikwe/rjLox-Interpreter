@@ -3,7 +3,7 @@ from token import Token
 from type_token import TokenType as t_type
 
 
-class Scanner:
+class Scanner: # if identifier matches any of these keys in dictionary
     keywords = {
 
         'class': t_type.CLASS,
@@ -53,7 +53,7 @@ class Scanner:
 
 
     def scan_token(self): # helper class that maps each individual character
-        ch = self.advance
+        ch = self.advance()
         if   ch == '(': self.add_token(t_type.LEFT_PAREN)
         elif ch == ')': self.add_token(t_type.RIGHT_PAREN)
         elif ch == '{': self.add_token(t_type.LEFT_BRACE)
@@ -67,8 +67,34 @@ class Scanner:
 
         elif ch == '!':
             # TODO: More integrated logic with what happens with >, <, =
+            if self.match('='): self.add_token(t_type.EXCL_EQUAL)
+            else:               self.add_token(t_type.EXCL)
+        elif ch == '=':
+            if self.match('='): self.add_token(t_type.EQUAL_EQUAL)
+            else:               self.add_token(t_type.EQUAL)
+        elif ch == '<':
+            if self.match('='): self.add_token(t_type.LESS_EQUAL)
+            else:               self.add_token(t_type.LESS)
+        elif ch == '>':
+            if self.match('='): self.add_token(t_type.GREATER_EQUAL)
+            else:               self.add_token(t_type.GREATER)
+        elif ch == '/':
+            if self.math('/'): # commenting logic
+                while self.peek() != '\n' and not self.is_end():
+                    self.advance()
+            else:
+                self.add_token(t_type.F_SLASH)
+        elif ch in (' ', '\r', '\t'): 
+            #ignoring whitespace
             pass
-
+        elif ch == '\n': self.line += 1
+        elif ch == '"': self.string() # --> enter string logic
+        elif ch == "'": 
+            ErrorManager.error(self.line, "Strings must have double quotes.")
+        elif self.is_digit(ch): self.number() # number logic
+        elif self.is_alpha(ch): self.identifier()
+        else:
+            ErrorManager.error(self.line, 'Unexpected character.') # TODO: implement error logic
     '''
     Below, there will be more functions, but is_alpha and is_digit are the starters
     for simplicity
@@ -83,7 +109,16 @@ class Scanner:
     def advance(self):
         self.current += 1
         return self.source[self.current-1]
-        
+
+    def peek(self):
+        if self.current >= len(self.source):
+            return '\0'
+        return self.source[self.current]
+
+    def peek_next(self):
+        if self.current + 1 >= len(self.source):
+            return '\0'
+        return self.source[self.current + 1]
 
     def is_end(self):
         '''
@@ -91,11 +126,59 @@ class Scanner:
         '''
         return bool(self.current >= len(self.source)) # need to be the length
 
+    def match(self, expected: str):
+        if self.is_at_end(): return False
+        if self.source[self.current] != expected:
+            return False
+
+        self.current += 1
+        return True
+
     def add_token(self, type: t_type, literal=None):
         text = self.source[self.start:self.current]
         self.tokens.append(Token(type, text, literal, self.line))
-    
 
+    def string(self): # handles string literal side
+        
+        while self.peek() != '"' and not self.is_end():  # the goal is to go from the starting quote to the end quote and to add everything in between
+            if self.peek() == '\n':
+                self.line += 1
+            self.advance
+        if self.is_end():
+            ErrorManager.error(self.line, 'String Unterminated')
+            return
+
+        self.advance()
+
+        # Trimming surrounding quotes
+        value = self.source[self.start+1 : self.current-1]
+        self.add_token(t_type.STRING, value) # adding the string literal
+
+    def number(self):  # for number literals
+        while self.is_digit(self.peek()):
+            self.advance()
+
+        # Look for fractional part.
+        if self.peek() == '.' and self.is_digit(self.peek_next()):
+            # Consume the '.'
+            self.advance()
+
+            while self.is_digit(self.peek()):
+                self.advance()
+
+        self.add_token(t_type.NUMBER, float(self.source[self.start:self.current]))
+
+    def identifier(self):  # for identifier literals
+        while self.is_alpha(self.peek()):
+            self.advance()
+
+        normal_text = self.source[self.start:self.current]
+        type = self.keywords.get(normal_text, t_type.IDENTIFIER)
+        self.add_token(type)
+
+    
+# use hard coded nodes to generate the tree
+# the nodes will be custom class(s).
 class Interpreter: 
     # TODO: Define meaning of the tokens you wish to have. 
     pass

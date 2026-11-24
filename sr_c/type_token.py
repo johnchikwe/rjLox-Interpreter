@@ -9,6 +9,10 @@ For sake of time and starting, this will be empty for now
 # PROCS = process (for our functions)
 # NAU will be None
 
+'''
+Remember that STAR will be your multiplication, so it's assigned the multiplication function if there's numbers surrounding
+but this is for the AST
+'''
 TokenType = Enum(
     'TokenType', 
     [
